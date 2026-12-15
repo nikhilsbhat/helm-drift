@@ -14,6 +14,10 @@ const (
 )
 
 func (drift *Drift) ValidatePrerequisite() bool {
+	if drift.DiffBackend == DiffBackendGo {
+		return true
+	}
+
 	success := true
 
 	if len(strings.Split(drift.kubeConfig, ":")) > 1 {

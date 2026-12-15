@@ -10,7 +10,25 @@ import (
 	"github.com/nikhilsbhat/helm-drift/pkg/errors"
 )
 
+const (
+	DiffBackendKubectl = "kubectl"
+	DiffBackendGo      = "go"
+)
+
+func (drift *Drift) ValidateDiffBackend() error {
+	switch drift.DiffBackend {
+	case "", DiffBackendKubectl, DiffBackendGo:
+		return nil
+	default:
+		return &errors.PreValidationError{Message: fmt.Sprintf("invalid diff backend %q: use kubectl or go", drift.DiffBackend)}
+	}
+}
+
 func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviation.DriftedRelease, error) {
+	if err := drift.ValidateDiffBackend(); err != nil {
+		return nil, err
+	}
+
 	var (
 		waitGroup sync.WaitGroup
 		errChan   = make(chan error, len(renderedManifests.Deviations))
@@ -26,7 +44,7 @@ func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviatio
 
 	if drift.Limit != 0 {
 		drift.log.Infof(
-			"limit on concurrency is set to '%d', so batching the 'kubectl diff' executions", drift.Limit,
+			"limit on concurrency is set to '%d', so batching diff operations", drift.Limit,
 		)
 	}
 
@@ -66,11 +84,7 @@ func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviatio
 				return
 			}
 
-			cmd := command.NewCommand("kubectl", drift.log)
-
-			cmd.SetKubeDiffCmd(drift.kubeConfig, drift.kubeContext, nameSpace, drift.kubeDiffArgs(manifestPath)...)
-
-			dft, err := cmd.RunKubeDiffCmd(dvn)
+			dft, err := drift.diffManifest(dvn, nameSpace)
 			if err != nil {
 				handleError(err)
 
@@ -110,6 +124,25 @@ func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviatio
 	drift.log.Debugf("ran diffs for all manifests for release '%s' successfully", renderedManifests.Release)
 
 	return renderedManifests, nil
+}
+
+func (drift *Drift) diffManifest(dvn *deviation.Deviation, namespace string) (*deviation.Deviation, error) {
+	if drift.DiffBackend == DiffBackendGo {
+		output, changed, err := drift.runGoDiff(dvn.ManifestPath, namespace)
+		if err != nil {
+			return nil, err
+		}
+
+		dvn.Deviations = output
+		dvn.HasDrift = changed
+
+		return dvn, nil
+	}
+
+	cmd := command.NewCommand("kubectl", drift.log)
+	cmd.SetKubeDiffCmd(drift.kubeConfig, drift.kubeContext, namespace, drift.kubeDiffArgs(dvn.ManifestPath)...)
+
+	return cmd.RunKubeDiffCmd(dvn)
 }
 
 func (drift *Drift) kubeDiffArgs(manifestPath string) []string {

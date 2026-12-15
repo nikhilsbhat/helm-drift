@@ -65,6 +65,10 @@ helm drift run prometheus-standalone --from-release`,
 			drifts.SetKubeContext(envSettings.KubeContext)
 			drifts.SetNamespace(envSettings.Namespace)
 
+			if err := drifts.ValidateDiffBackend(); err != nil {
+				return err
+			}
+
 			if !drifts.SkipValidation {
 				if !drifts.ValidatePrerequisite() {
 					return &errors.PreValidationError{Message: "validation failed, please address the prerequisite errors to identify drifts"}
@@ -108,6 +112,10 @@ helm drift all --kube-context k3d-sample -n sample`,
 			drifts.SetKubeConfig(envSettings.KubeConfig)
 			drifts.SetKubeContext(envSettings.KubeContext)
 			drifts.SetNamespace(envSettings.Namespace)
+
+			if err := drifts.ValidateDiffBackend(); err != nil {
+				return err
+			}
 
 			if !drifts.SkipValidation {
 				if !drifts.ValidatePrerequisite() {

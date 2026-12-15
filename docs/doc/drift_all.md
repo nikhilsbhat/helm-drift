@@ -23,6 +23,7 @@ helm drift all --kube-context k3d-sample -n sample
 ```
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
+      --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
   -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
   -h, --help                                help for all
       --ignore-hooks strings                list of hooks to ignore while identifying the drifts (default [hook-succeeded,hook-failed])
@@ -33,7 +34,7 @@ helm drift all --kube-context k3d-sample -n sample
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
-      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
+      --show-secrets                        show unmasked Secret values in drift output (kubectl backend requires support for --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-release stringArray            list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace

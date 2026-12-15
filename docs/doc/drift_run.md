@@ -22,6 +22,7 @@ helm drift run prometheus-standalone --from-release
 ```
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
+      --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
   -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
       --from-release                        enable the flag to identify drifts from a release instead (disabled by default, works with command 'run' not with 'all')
   -h, --help                                help for run
@@ -32,7 +33,7 @@ helm drift run prometheus-standalone --from-release
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
-      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
+      --show-secrets                        show unmasked Secret values in drift output (kubectl backend requires support for --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped

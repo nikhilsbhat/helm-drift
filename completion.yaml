@@ -17,6 +17,7 @@ commands:
     flags:
       - consider-hooks
       - custom-diff
+      - diff-backend
       - disable-error-on-drift
       - from-release
       - ignore-hooks
@@ -35,6 +36,7 @@ commands:
     flags:
       - consider-hooks
       - custom-diff
+      - diff-backend
       - disable-error-on-drift
       - ignore-hooks
       - ignore-hpa-changes

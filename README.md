@@ -148,8 +148,19 @@ Use "drift [command] --help" for more information about a command.
 ## Commands
 
 Use `--show-secrets` with `helm drift run` or `helm drift all` to include unmasked Kubernetes Secret values in diffs.
-Secret values are masked by default. This option requires a `kubectl` that supports `diff --show-secrets`.
+Secret values are masked by default. The kubectl backend requires a client that supports `diff --show-secrets`.
 Avoid using it in CI or anywhere the output is logged or shared.
+
+`--diff-backend=go` enables the experimental Go backend for `run` and `all`:
+
+```sh
+helm drift run my-release -n my-namespace --from-release --diff-backend=go
+```
+
+The Go backend previews changes through the Kubernetes API and renders unified diffs without invoking
+`kubectl` or the system `diff`. Diff formatting may differ. `--custom-diff` and
+`KUBECTL_EXTERNAL_DIFF` still explicitly invoke the chosen tool. Chart rendering still uses Helm.
+The default remains `--diff-backend=kubectl`; errors do not trigger an automatic fallback.
 
 ### `run`
 
@@ -166,6 +177,7 @@ helm drift run prometheus-standalone --from-release
 Flags:
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
+      --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
   -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
       --from-release                        enable the flag to identify drifts from a release instead (disabled by default, works with command 'run' not with 'all')
   -h, --help                                help for run
@@ -175,7 +187,7 @@ Flags:
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
-      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
+      --show-secrets                        show unmasked Secret values in drift output (kubectl backend requires support for --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped
@@ -212,6 +224,7 @@ helm drift all --kube-context k3d-sample -n sample
 Flags:
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
+      --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
   -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
   -h, --help                                help for all
       --ignore-hooks strings                list of hooks to ignore while identifying the drifts (default [hook-succeeded,hook-failed])
@@ -221,7 +234,7 @@ Flags:
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
-      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
+      --show-secrets                        show unmasked Secret values in drift output (kubectl backend requires support for --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-release stringArray            list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace

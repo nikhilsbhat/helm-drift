@@ -23,3 +23,19 @@ func TestShowSecretsFlag(t *testing.T) {
 		})
 	}
 }
+
+func TestDiffBackendFlag(t *testing.T) {
+	t.Cleanup(func() { drifts = pkg.Drift{} })
+
+	for _, newCommand := range []func() *cobra.Command{getRunCommand, getAllCommand} {
+		newCmd := newCommand()
+		t.Run(newCmd.Name(), func(t *testing.T) {
+			assert.Equal(t, pkg.DiffBackendKubectl, drifts.DiffBackend)
+			require.NoError(t, newCmd.ParseFlags([]string{"--diff-backend=go"}))
+			assert.Equal(t, pkg.DiffBackendGo, drifts.DiffBackend)
+			require.NoError(t, drifts.ValidateDiffBackend())
+			require.NoError(t, newCmd.ParseFlags([]string{"--diff-backend=unknown"}))
+			require.ErrorContains(t, drifts.ValidateDiffBackend(), "invalid diff backend")
+		})
+	}
+}
