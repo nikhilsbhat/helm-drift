@@ -56,12 +56,6 @@ func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviatio
 
 			drift.log.Debugf("calculating diff for %s", manifestPath)
 
-			arguments := []string{
-				"--show-managed-fields=false",
-				fmt.Sprintf("--concurrency=%d", drift.Concurrency),
-				fmt.Sprintf("-f=%s", manifestPath),
-			}
-
 			nameSpace := drift.setNameSpace(renderedManifests, dvn)
 			drift.log.Debugf("setting namespace to %s", nameSpace)
 
@@ -74,7 +68,7 @@ func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviatio
 
 			cmd := command.NewCommand("kubectl", drift.log)
 
-			cmd.SetKubeDiffCmd(drift.kubeConfig, drift.kubeContext, nameSpace, arguments...)
+			cmd.SetKubeDiffCmd(drift.kubeConfig, drift.kubeContext, nameSpace, drift.kubeDiffArgs(manifestPath)...)
 
 			dft, err := cmd.RunKubeDiffCmd(dvn)
 			if err != nil {
@@ -116,6 +110,19 @@ func (drift *Drift) Diff(renderedManifests *deviation.DriftedRelease) (*deviatio
 	drift.log.Debugf("ran diffs for all manifests for release '%s' successfully", renderedManifests.Release)
 
 	return renderedManifests, nil
+}
+
+func (drift *Drift) kubeDiffArgs(manifestPath string) []string {
+	args := []string{
+		"--show-managed-fields=false",
+		fmt.Sprintf("--concurrency=%d", drift.Concurrency),
+		fmt.Sprintf("-f=%s", manifestPath),
+	}
+	if drift.ShowSecrets {
+		args = append(args, "--show-secrets")
+	}
+
+	return args
 }
 
 func collectErrors(errChan <-chan error) []string {

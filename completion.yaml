@@ -26,6 +26,7 @@ commands:
       - name
       - output
       - regex
+      - show-secrets
       - skip
       - skip-cleaning
       - skip-validation
@@ -43,6 +44,7 @@ commands:
       - name
       - output
       - regex
+      - show-secrets
       - skip
       - skip-cleaning
       - skip-release

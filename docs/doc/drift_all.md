@@ -33,6 +33,7 @@ helm drift all --kube-context k3d-sample -n sample
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
+      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-release stringArray            list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace

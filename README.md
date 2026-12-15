@@ -146,6 +146,11 @@ Use "drift [command] --help" for more information about a command.
 ```
 
 ## Commands
+
+Use `--show-secrets` with `helm drift run` or `helm drift all` to include unmasked Kubernetes Secret values in diffs.
+Secret values are masked by default. This option requires a `kubectl` that supports `diff --show-secrets`.
+Avoid using it in CI or anywhere the output is logged or shared.
+
 ### `run`
 
 ```shell
@@ -170,6 +175,7 @@ Flags:
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
+      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped
@@ -215,6 +221,7 @@ Flags:
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
+      --show-secrets                        show unmasked Secret values in drift output (requires kubectl diff --show-secrets)
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-release stringArray            list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace

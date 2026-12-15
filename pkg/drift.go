@@ -37,6 +37,7 @@ type Drift struct {
 	SkipCRDS             bool       `json:"skipCRDS,omitempty"                yaml:"skipCRDS,omitempty"`
 	Validate             bool       `json:"validate,omitempty"                yaml:"validate,omitempty"`
 	IgnoreHPAChanges     bool       `json:"ignore_hpa_changes,omitempty"      yaml:"ignore_hpa_changes,omitempty"`
+	ShowSecrets          bool       `json:"show_secrets,omitempty"            yaml:"show_secrets,omitempty"`
 	Revision             int        `json:"revision,omitempty"                yaml:"revision,omitempty"`
 	Concurrency          int        `json:"concurrency,omitempty"             yaml:"concurrency,omitempty"`
 	Limit                int        `json:"limit,omitempty"                   yaml:"limit,omitempty"`
