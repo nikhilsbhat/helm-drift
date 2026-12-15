@@ -23,7 +23,7 @@ For further insights into the motivation behind creating this plugin, check out 
 ### Example
 ```shell
 # rendering summary to table would render drifts in below format.
-helm drift run prometheus-standalone example/chart/sample/ -f ~/path/to/example/chart/sample/override-config.yaml --skip-cleaning
+helm drift run prometheus-standalone example/chart/sample/ -f ~/path/to/example/chart/sample/override-config.yaml -o table
        KIND      |         NAME          | DRIFT
 -----------------|-----------------------|---------
   ServiceAccount | sample                | NO
@@ -37,9 +37,10 @@ helm drift run prometheus-standalone example/chart/sample/ -f ~/path/to/example/
   Job            | pi                    | NO
   CronJob        | hello                 | NO
 -----------------|-----------------------|---------
-                          STATUS         | FAILED
+                       DRIFT STATUS      | FAILED
                  ------------------------|---------
 Namespace: 'sample' Release: 'sample'
+1 of 10 resources drifted
 
 # Invoking command without any output format would render detailed drifts as below.
 helm drift run prometheus-standalone example/chart/sample/ -f ~/path/to/example/chart/sample/override-config.yaml --skip-cleaning
@@ -147,6 +148,16 @@ Use "drift [command] --help" for more information about a command.
 
 ## Commands
 
+### Table Output and Exit Codes
+
+Use `-o table` for a resource summary with `run` or a release summary with `all`. All rows are
+shown by default. Add `--drift-only` to hide rows without drift; the count still includes all
+checked entries.
+
+A completed check exits `0` in table, JSON, or YAML mode, even when drift is found. In a table,
+a drift status of `FAILED` means drift was found, not that the command failed. Default text output exits `1` on drift
+unless you pass `--disable-error-on-drift` (`-d`). Operational errors still exit nonzero in every mode.
+
 ### Diff Backends
 
 | Backend                            | Requirements                                                                                          |
@@ -200,7 +211,8 @@ Flags:
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
       --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
-  -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
+  -d, --disable-error-on-drift              exit 0 when drift is found in default text output; table, JSON, and YAML already do so
+      --drift-only                          show only rows with drift (requires --output table)
       --from-release                        enable the flag to identify drifts from a release instead (disabled by default, works with command 'run' not with 'all')
   -h, --help                                help for run
       --ignore-hooks strings                list of hooks to ignore while identifying the drifts (default [hook-succeeded,hook-failed])
@@ -250,7 +262,8 @@ Flags:
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
       --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
-  -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
+  -d, --disable-error-on-drift              exit 0 when drift is found in default text output; table, JSON, and YAML already do so
+      --drift-only                          show only rows with drift (requires --output table)
   -h, --help                                help for all
       --ignore-hooks strings                list of hooks to ignore while identifying the drifts (default [hook-succeeded,hook-failed])
       --ignore-hpa-changes                  when enabled, the drifts caused on workload due to hpa scaling would be ignored

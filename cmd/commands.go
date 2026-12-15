@@ -56,7 +56,8 @@ The Go backend is experimental; kubectl remains the default.`,
 helm drift run prometheus-standalone --from-release
 helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff-backend=go
 helm drift run prometheus-standalone -n monitoring --from-release --diff-backend=go`,
-		Args: validateAndSetArgs,
+		Args:    validateAndSetArgs,
+		PreRunE: validateTableFlags,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			drifts.SetLogger(drifts.LogLevel)
 			drifts.SetWriter(os.Stdout)
@@ -103,7 +104,8 @@ The Go backend is experimental; kubectl remains the default.`,
 		Example: `helm drift all --kube-context k3d-sample
 helm drift all --kube-context k3d-sample -n sample
 helm drift all -n monitoring --diff-backend=go`,
-		Args: cobra.NoArgs,
+		Args:    cobra.NoArgs,
+		PreRunE: validateTableFlags,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true
 
@@ -145,6 +147,17 @@ helm drift all -n monitoring --diff-backend=go`,
 		"list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace")
 
 	return driftAllCommand
+}
+
+func validateTableFlags(cmd *cobra.Command, _ []string) error {
+	output := strings.ToLower(drifts.OutputFormat)
+	if drifts.DriftOnly && output != "table" && output != "t" {
+		cmd.SilenceUsage = true
+
+		return &errors.PreValidationError{Message: "--drift-only requires --output table (or -o t)"}
+	}
+
+	return nil
 }
 
 func versionConfig(_ *cobra.Command, _ []string) error {

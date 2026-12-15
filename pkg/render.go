@@ -41,100 +41,105 @@ func (drift *Drift) render(drifts []*deviation.DriftedRelease) error {
 }
 
 func (drift *Drift) toTABLE(drifts []*deviation.DriftedRelease) {
-	drift.log.Debug("rendering the drifts in table format since --summary is enabled")
+	drift.log.Debug("rendering the drifts in table format")
 	table := drift.tableSchema()
 
-	switch drift.All {
-	case true:
+	var count, total int
+
+	subject := "resources"
+
+	if drift.All {
 		drift.allTable(table, drifts)
-	default:
+		releases := deviation.DriftedReleases(drifts)
+		count, total = releases.Count(), len(releases)
+		subject = "releases"
+	} else {
 		drift.runTable(table, drifts)
+		resources := tableResources(drifts)
+		count, total = resources.Count(), len(resources)
 	}
 
-	table.SetHeaderColor(tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.Bold})
+	if !drift.NoColor {
+		table.SetHeaderColor(tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.Bold})
+	}
 
 	table.Render()
+	drift.write(addNewLine(fmt.Sprintf("%d of %d %s drifted", count, total, subject)))
 	drift.write(addNewLine(fmt.Sprintf("Time spent in identifying drift: '%v'\n", drift.timeSpent)))
 }
 
+func tableResources(releases []*deviation.DriftedRelease) deviation.Deviations {
+	if len(releases) == 0 {
+		return nil
+	}
+
+	return releases[0].Deviations
+}
+
 func (drift *Drift) runTable(table *tablewriter.Table, deviations []*deviation.DriftedRelease) bool {
-	drifts := deviations[0]
+	resources := tableResources(deviations)
 
 	table.SetHeader([]string{"kind", "name", "drift"})
 
-	for _, dft := range drifts.Deviations {
-		tableRow := []string{dft.Kind, dft.Resource, dft.Drifted()}
-
-		if dft.HasDrift {
-			switch !drift.NoColor {
-			case true:
-				table.Rich(tableRow, []tablewriter.Colors{{}, {}, {tablewriter.FgRedColor}})
-			default:
-				table.Append(tableRow)
-			}
-		} else {
-			switch !drift.NoColor {
-			case true:
-				table.Rich(tableRow, []tablewriter.Colors{{}, {}, {tablewriter.FgGreenColor}})
-			default:
-				table.Append(tableRow)
-			}
-		}
+	for _, dft := range resources {
+		drift.appendTableRow(table, dft.HasDrift, []string{dft.Kind, dft.Resource, dft.Drifted()})
 	}
 
-	dvn := deviation.Deviations(drifts.Deviations)
-	hasDrift := dvn.Status()
-	table.SetFooter([]string{"", "Status", hasDrift})
+	hasDrift := resources.Status()
+
 	table.SetCaption(true, drift.getCaption())
-
-	if !drift.NoColor {
-		if dvn.Status() == deviation.Failed {
-			table.SetFooterColor(tablewriter.Colors{}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.FgRedColor})
-		} else {
-			table.SetFooterColor(tablewriter.Colors{}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.FgGreenColor})
-		}
-	}
+	drift.setTableStatus(table, hasDrift)
 
 	return hasDrift == deviation.Failed
 }
 
 func (drift *Drift) allTable(table *tablewriter.Table, deviations []*deviation.DriftedRelease) bool {
-	table.SetHeader([]string{"release", "namespace", "drifted"})
+	table.SetHeader([]string{"release", "namespace", "drift"})
 
 	for _, dvn := range deviations {
-		tableRow := []string{dvn.Release, dvn.Namespace, dvn.Drifted()}
-
-		if dvn.HasDrift {
-			switch !drift.NoColor {
-			case true:
-				table.Rich(tableRow, []tablewriter.Colors{{}, {}, {tablewriter.FgRedColor}})
-			default:
-				table.Append(tableRow)
-			}
-		} else {
-			switch !drift.NoColor {
-			case true:
-				table.Rich(tableRow, []tablewriter.Colors{{}, {}, {tablewriter.FgGreenColor}})
-			default:
-				table.Append(tableRow)
-			}
-		}
+		drift.appendTableRow(table, dvn.HasDrift, []string{dvn.Release, dvn.Namespace, dvn.Drifted()})
 	}
 
 	dvn := deviation.DriftedReleases(deviations)
 	dvnStatus := dvn.Status()
 
-	table.SetFooter([]string{"", "Status", dvnStatus})
-
-	if !drift.NoColor {
-		if dvnStatus == deviation.Failed {
-			table.SetFooterColor(tablewriter.Colors{}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.FgRedColor})
-		} else {
-			table.SetFooterColor(tablewriter.Colors{}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{tablewriter.FgGreenColor})
-		}
-	}
+	drift.setTableStatus(table, dvnStatus)
 
 	return dvnStatus == deviation.Failed
+}
+
+func (drift *Drift) setTableStatus(table *tablewriter.Table, status string) {
+	table.SetFooter([]string{"", "Drift status", status})
+
+	if drift.NoColor {
+		return
+	}
+
+	color := tablewriter.FgGreenColor
+	if status == deviation.Failed {
+		color = tablewriter.FgRedColor
+	}
+
+	table.SetFooterColor(tablewriter.Colors{}, tablewriter.Colors{tablewriter.Bold}, tablewriter.Colors{color})
+}
+
+func (drift *Drift) appendTableRow(table *tablewriter.Table, hasDrift bool, row []string) {
+	if drift.DriftOnly && !hasDrift {
+		return
+	}
+
+	if drift.NoColor {
+		table.Append(row)
+
+		return
+	}
+
+	color := tablewriter.FgGreenColor
+	if hasDrift {
+		color = tablewriter.FgRedColor
+	}
+
+	table.Rich(row, []tablewriter.Colors{{}, {}, {color}})
 }
 
 func (drift *Drift) print(drifts []*deviation.DriftedRelease) {

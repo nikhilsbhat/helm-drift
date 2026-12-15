@@ -31,6 +31,7 @@ type Drift struct {
 	FromRelease          bool       `json:"from_release,omitempty"            yaml:"from_release,omitempty"`
 	NoColor              bool       `json:"no_color,omitempty"                yaml:"no_color,omitempty"`
 	DisableExitWithError bool       `json:"disable_exit_with_error,omitempty" yaml:"disable_exit_with_error,omitempty"`
+	DriftOnly            bool       `json:"drift_only,omitempty"              yaml:"drift_only,omitempty"`
 	All                  bool       `json:"all,omitempty"                     yaml:"all,omitempty"`
 	IsDefaultNamespace   bool       `json:"is_default_namespace,omitempty"    yaml:"is_default_namespace,omitempty"`
 	ConsiderHooks        bool       `json:"consider_hooks,omitempty"          yaml:"consider_hooks,omitempty"`

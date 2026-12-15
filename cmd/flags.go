@@ -51,7 +51,9 @@ func registerCommonFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVarP(&drifts.OutputFormat, "output", "o", "",
 		"the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default")
 	cmd.PersistentFlags().BoolVarP(&drifts.DisableExitWithError, "disable-error-on-drift", "d", false,
-		"enabling this would disable exiting with error if drifts were identified")
+		"exit 0 when drift is found in default text output; table, JSON, and YAML already do so")
+	cmd.PersistentFlags().BoolVar(&drifts.DriftOnly, "drift-only", false,
+		"show only rows with drift (requires --output table)")
 	cmd.PersistentFlags().StringVarP(&drifts.CustomDiff, "custom-diff", "", "",
 		"custom diff command to use instead of default, the command passed here would be set under `KUBECTL_EXTERNAL_DIFF`."+
 			"More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff")

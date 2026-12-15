@@ -21,13 +21,17 @@ helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff
 helm drift run prometheus-standalone -n monitoring --from-release --diff-backend=go
 ```
 
+Use `-o table --drift-only` to show only rows with drift. The summary still counts all checked entries.
+Table output exits `0` when the check completes, even if its status is `FAILED`. Operational errors still exit nonzero.
+
 ### Options
 
 ```
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
       --custom-diff KUBECTL_EXTERNAL_DIFF   custom diff command to use instead of default, the command passed here would be set under KUBECTL_EXTERNAL_DIFF.More information can be found here https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff
       --diff-backend string                 diff backend: kubectl or go (experimental) (default "kubectl")
-  -d, --disable-error-on-drift              enabling this would disable exiting with error if drifts were identified
+  -d, --disable-error-on-drift              exit 0 when drift is found in default text output; table, JSON, and YAML already do so
+      --drift-only                          show only rows with drift (requires --output table)
       --from-release                        enable the flag to identify drifts from a release instead (disabled by default, works with command 'run' not with 'all')
   -h, --help                                help for run
       --ignore-hooks strings                list of hooks to ignore while identifying the drifts (default [hook-succeeded,hook-failed])

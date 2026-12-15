@@ -39,3 +39,39 @@ func TestDiffBackendFlag(t *testing.T) {
 		})
 	}
 }
+
+func TestDriftOnlyRequiresTableOutput(t *testing.T) {
+	t.Cleanup(func() { drifts = pkg.Drift{} })
+
+	for _, newCommand := range []func() *cobra.Command{getRunCommand, getAllCommand} {
+		for _, output := range []string{"", "json", "yaml", "table", "t", "TABLE"} {
+			command := newCommand()
+			t.Run(command.Name()+"/"+output, func(t *testing.T) {
+				args := []string{"--drift-only", "--output", output, "--skip-validation"}
+				if command.Name() == "run" {
+					args = append(args, "release", "chart")
+				}
+
+				command.SetArgs(args)
+
+				ran := false
+				command.RunE = func(_ *cobra.Command, _ []string) error {
+					ran = true
+
+					return nil
+				}
+
+				err := command.Execute()
+
+				switch output {
+				case "table", "t", "TABLE":
+					require.NoError(t, err)
+					assert.True(t, ran)
+				default:
+					require.ErrorContains(t, err, "--drift-only requires --output table")
+					assert.False(t, ran)
+				}
+			})
+		}
+	}
+}

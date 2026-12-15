@@ -19,6 +19,7 @@ commands:
       - custom-diff
       - diff-backend
       - disable-error-on-drift
+      - drift-only
       - from-release
       - ignore-hooks
       - ignore-hpa-changes
@@ -38,6 +39,7 @@ commands:
       - custom-diff
       - diff-backend
       - disable-error-on-drift
+      - drift-only
       - ignore-hooks
       - ignore-hpa-changes
       - is-default-namespace
@@ -51,6 +53,5 @@ commands:
       - skip-cleaning
       - skip-release
       - skip-validation
-      - summary
       - temp-path
   - name: version
