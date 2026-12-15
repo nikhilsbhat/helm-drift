@@ -11,7 +11,7 @@ import (
 
 // RunKubeDiffCmd runs the kubectl command with all predefined arguments.
 func (cmd *command) RunKubeDiffCmd(deviation *deviation.Deviation) (*deviation.Deviation, error) {
-	cmd.log.Debugf("envionment variables that would be used: %v", cmd.baseCmd.Environ())
+	cmd.log.Debugf("environment variables that would be used: %v", cmd.baseCmd.Environ())
 
 	out, err := cmd.baseCmd.CombinedOutput()
 	if err != nil {
@@ -34,7 +34,7 @@ func (cmd *command) RunKubeDiffCmd(deviation *deviation.Deviation) (*deviation.D
 }
 
 func (cmd *command) RunKubeCmd(deviation *deviation.Deviation) ([]byte, error) {
-	cmd.log.Debugf("envionment variables that would be used: %v", cmd.baseCmd.Environ())
+	cmd.log.Debugf("environment variables that would be used: %v", cmd.baseCmd.Environ())
 
 	out, err := cmd.baseCmd.CombinedOutput()
 	if err != nil {

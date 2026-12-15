@@ -49,9 +49,13 @@ func getRunCommand() *cobra.Command {
 	driftRunCommand := &cobra.Command{
 		Use:   "run [RELEASE] [CHART] [flags]",
 		Short: "Identifies drifts from a selected chart or release.",
-		Long:  "It lists all configuration drifts that are part of the specified chart or release, if one exists.",
+		Long: `It lists all configuration drifts that are part of the specified chart or release, if one exists.
+Use --diff-backend=go to compare either manifest source without kubectl or system diff.
+The Go backend is experimental; kubectl remains the default.`,
 		Example: `helm drift run prometheus-standalone path/to/chart/prometheus-standalone -f ~/path/to/override-config.yaml
-helm drift run prometheus-standalone --from-release`,
+helm drift run prometheus-standalone --from-release
+helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff-backend=go
+helm drift run prometheus-standalone -n monitoring --from-release --diff-backend=go`,
 		Args: validateAndSetArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			drifts.SetLogger(drifts.LogLevel)
@@ -92,10 +96,13 @@ func getAllCommand() *cobra.Command {
 	driftAllCommand := &cobra.Command{
 		Use:   "all",
 		Short: "Identifies drifts from all releases from the cluster.",
-		Long: `It lists all configuration drifts that are part of various releases present in the cluster. 
-Do note that this is expensive operation since multiple kubectl command would be executed in parallel.`,
+		Long: `It lists all configuration drifts that are part of various releases present in the cluster.
+Checking many releases can issue Kubernetes API requests in parallel.
+Use --diff-backend=go to compare releases without kubectl or system diff.
+The Go backend is experimental; kubectl remains the default.`,
 		Example: `helm drift all --kube-context k3d-sample
-helm drift all --kube-context k3d-sample -n sample`,
+helm drift all --kube-context k3d-sample -n sample
+helm drift all -n monitoring --diff-backend=go`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			cmd.SilenceUsage = true

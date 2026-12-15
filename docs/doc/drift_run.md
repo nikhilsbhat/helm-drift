@@ -5,6 +5,8 @@ Identifies drifts from a selected chart or release.
 ### Synopsis
 
 It lists all configuration drifts that are part of the specified chart or release, if one exists.
+Use --diff-backend=go to compare either manifest source without kubectl or system diff.
+The Go backend is experimental; kubectl remains the default.
 
 ```
 drift run [RELEASE] [CHART] [flags]
@@ -15,6 +17,8 @@ drift run [RELEASE] [CHART] [flags]
 ```
 helm drift run prometheus-standalone path/to/chart/prometheus-standalone -f ~/path/to/override-config.yaml
 helm drift run prometheus-standalone --from-release
+helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff-backend=go
+helm drift run prometheus-standalone -n monitoring --from-release --diff-backend=go
 ```
 
 ### Options
@@ -29,7 +33,7 @@ helm drift run prometheus-standalone --from-release
       --ignore-hooks strings                list of hooks to ignore while identifying the drifts (default [hook-succeeded,hook-failed])
       --ignore-hpa-changes                  when enabled, the drifts caused on workload due to hpa scaling would be ignored
       --kind strings                        kubernetes resource names to limit the drift identification (--kind takes higher precedence over --name)
-      --limit-threads int                   limit the number of threads spawned by the plugin for executing the 'kubectl diff' command. This helps in batching tasks efficiently without overwhelming system resources. By default, it is set to match the number of manifests present in the Helm chart or release.
+      --limit-threads int                   limit the number of concurrent diff operations. This helps in batching tasks efficiently without overwhelming system resources. By default, it is set to match the number of manifests present in the Helm chart or release.
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
@@ -37,13 +41,13 @@ helm drift run prometheus-standalone --from-release
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped
-      --temp-path string                    path on disk where the helm templates would be rendered on to (the same would be used be used by 'kubectl diff') (default "/Users/nikhil.bhat/.helm-drift/templates")
+      --temp-path string                    directory for rendered manifests used by either diff backend (default "/Users/nikhil.bhat/.helm-drift/templates")
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --concurrency int          the value to be set for flag --concurrency of 'kubectl diff' (default 1)
+      --concurrency int          number of objects to process in parallel per diff operation (default 1)
   -l, --log-level string         log level for the plugin helm drift (defaults to info) (default "info")
       --no-color                 enabling this would render output with no color
       --revision int             revision of your release from which the drifts to be detected

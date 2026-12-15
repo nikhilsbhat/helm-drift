@@ -35,7 +35,7 @@ func registerFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().IntVarP(&drifts.Revision, "revision", "", 0,
 		"revision of your release from which the drifts to be detected")
 	cmd.PersistentFlags().IntVarP(&drifts.Concurrency, "concurrency", "", 1,
-		"the value to be set for flag --concurrency of 'kubectl diff'")
+		"number of objects to process in parallel per diff operation")
 }
 
 // Registers flags to support command run/all.
@@ -43,7 +43,7 @@ func registerCommonFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVarP(&drifts.Regex, "regex", "", pkg.TemplateRegex,
 		"regex used to split helm template rendered")
 	cmd.PersistentFlags().StringVarP(&drifts.TempPath, "temp-path", "", filepath.Join(homedir.HomeDir(), ".helm-drift", "templates"),
-		"path on disk where the helm templates would be rendered on to (the same would be used be used by 'kubectl diff')")
+		"directory for rendered manifests used by either diff backend")
 	cmd.PersistentFlags().BoolVarP(&drifts.SkipValidation, "skip-validation", "", false,
 		"enable the flag if prerequisite validation needs to be skipped")
 	cmd.PersistentFlags().BoolVarP(&drifts.SkipClean, "skip-cleaning", "", false,
@@ -72,7 +72,7 @@ func registerCommonFlags(cmd *cobra.Command) {
 	cmd.PersistentFlags().StringVar(&drifts.DiffBackend, "diff-backend", pkg.DiffBackendKubectl,
 		"diff backend: kubectl or go (experimental)")
 	cmd.PersistentFlags().IntVarP(&drifts.Limit, "limit-threads", "", 0,
-		"limit the number of threads spawned by the plugin for executing the 'kubectl diff' command. "+
+		"limit the number of concurrent diff operations. "+
 			"This helps in batching tasks efficiently without overwhelming system resources. "+
 			"By default, it is set to match the number of manifests present in the Helm chart or release.")
 }

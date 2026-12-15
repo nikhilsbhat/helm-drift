@@ -20,7 +20,7 @@ type ResourceInterface interface {
 	IsHelmHook(dataMap string, hookKinds []string) (bool, error)
 }
 
-// Get helps in identifying kind form the kubernetes resource.
+// Get helps in identifying kind from the Kubernetes resource.
 func (resource *Resource) Get(dataMap string, key string, log *logrus.Logger) (string, error) {
 	if err := yaml.Unmarshal([]byte(dataMap), resource); err != nil {
 		return "", err
@@ -44,7 +44,7 @@ func (resource *Resource) Get(dataMap string, key string, log *logrus.Logger) (s
 	return value, nil
 }
 
-// GetMetadata gets the namespace form the kubernetes resource.
+// GetMetadata gets the namespace from the Kubernetes resource.
 func (resource *Resource) GetMetadata(dataMap string, key string, log *logrus.Logger) (string, error) {
 	if err := yaml.Unmarshal([]byte(dataMap), resource); err != nil {
 		return "", err
@@ -119,7 +119,7 @@ func splitKey(key string, delimiter string, escapedchar string) []string {
 	return result
 }
 
-// NewResource returns aa new instance of ResourceInterface.
+// NewResource returns a new instance of ResourceInterface.
 func NewResource() ResourceInterface {
 	return &Resource{}
 }

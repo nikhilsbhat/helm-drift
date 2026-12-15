@@ -9,7 +9,7 @@ import (
 	log "github.com/sirupsen/logrus"
 )
 
-// Exec implements methods that set's and run's the kubectl command.
+// Exec implements methods that set and run the kubectl command.
 type Exec interface {
 	SetKubeDiffCmd(kubeConfig string, kubeContext string, namespace string, args ...string)
 	RunKubeDiffCmd(deviation *deviation.Deviation) (*deviation.Deviation, error)

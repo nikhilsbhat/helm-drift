@@ -4,8 +4,10 @@ Identifies drifts from all releases from the cluster.
 
 ### Synopsis
 
-It lists all configuration drifts that are part of various releases present in the cluster. 
-Do note that this is expensive operation since multiple kubectl command would be executed in parallel.
+It lists all configuration drifts that are part of various releases present in the cluster.
+Checking many releases can issue Kubernetes API requests in parallel.
+Use --diff-backend=go to compare releases without kubectl or system diff.
+The Go backend is experimental; kubectl remains the default.
 
 ```
 drift all [flags]
@@ -16,6 +18,7 @@ drift all [flags]
 ```
 helm drift all --kube-context k3d-sample
 helm drift all --kube-context k3d-sample -n sample
+helm drift all -n monitoring --diff-backend=go
 ```
 
 ### Options
@@ -30,7 +33,7 @@ helm drift all --kube-context k3d-sample -n sample
       --ignore-hpa-changes                  when enabled, the drifts caused on workload due to hpa scaling would be ignored
       --is-default-namespace                set this flag if drifts have to be checked specifically in 'default' namespace
       --kind strings                        kubernetes resource names to limit the drift identification (--kind takes higher precedence over --name)
-      --limit-threads int                   limit the number of threads spawned by the plugin for executing the 'kubectl diff' command. This helps in batching tasks efficiently without overwhelming system resources. By default, it is set to match the number of manifests present in the Helm chart or release.
+      --limit-threads int                   limit the number of concurrent diff operations. This helps in batching tasks efficiently without overwhelming system resources. By default, it is set to match the number of manifests present in the Helm chart or release.
       --name string                         name of the kubernetes resource to limit the drift identification
   -o, --output string                       the format to which the output should be rendered to, it should be one of yaml|json|table, if nothing specified it sets to default
       --regex string                        regex used to split helm template rendered (default "---\\n# Source:\\s.*.")
@@ -39,13 +42,13 @@ helm drift all --kube-context k3d-sample -n sample
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-release stringArray            list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped
-      --temp-path string                    path on disk where the helm templates would be rendered on to (the same would be used be used by 'kubectl diff') (default "/Users/nikhil.bhat/.helm-drift/templates")
+      --temp-path string                    directory for rendered manifests used by either diff backend (default "/Users/nikhil.bhat/.helm-drift/templates")
 ```
 
 ### Options inherited from parent commands
 
 ```
-      --concurrency int          the value to be set for flag --concurrency of 'kubectl diff' (default 1)
+      --concurrency int          number of objects to process in parallel per diff operation (default 1)
   -l, --log-level string         log level for the plugin helm drift (defaults to info) (default "info")
       --no-color                 enabling this would render output with no color
       --revision int             revision of your release from which the drifts to be detected

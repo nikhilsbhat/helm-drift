@@ -16,7 +16,8 @@ Deploying resources on Kubernetes through the Helm package manager offers simpli
 
 While Helm ideally manages all resources, manual interventions are sometimes necessary, leading to configuration discrepancies from the deployed Helm charts. </br>These changes risk being overwritten by subsequent Helm releases, potentially resulting in lost configurations.
 
-The Helm Drift plugin aims to address this issue by validating resources associated with a specific chart or release against Kubernetes. Leveraging kubectl [diff](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff) functionality, it identifies any discrepancies or drifts in configurations.
+Helm Drift compares the resources from a Helm chart or release with live Kubernetes resources.
+It uses [`kubectl diff`](https://kubernetes.io/docs/reference/generated/kubectl/kubectl-commands#diff) by default, but the [experimental Go backend](#diff-backends) can detect drift without an installed `kubectl` executable or system `diff`.
 
 For further insights into the motivation behind creating this plugin, check out the accompanying blog post [blog](https://medium.com/@nikhilsbhat93/helm-plugin-to-identify-the-configuration-that-has-drifted-away-from-the-deployed-helm-release-72f05d26d8cf).
 
@@ -127,7 +128,7 @@ Available Commands:
   version     Command to fetch the version of helm-drift installed
 
 Flags:
-      --concurrency int          the value to be set for flag --concurrency of 'kubectl diff' (default 1)
+      --concurrency int          number of objects to process in parallel per diff operation (default 1)
   -h, --help                     help for drift
   -l, --log-level string         log level for the plugin helm drift (defaults to info) (default "info")
       --no-color                 enabling this would render output with no color
@@ -147,25 +148,45 @@ Use "drift [command] --help" for more information about a command.
 
 ## Commands
 
-Use `--show-secrets` with `helm drift run` or `helm drift all` to include unmasked Kubernetes Secret values in diffs.
-Secret values are masked by default. The kubectl backend requires a client that supports `diff --show-secrets`.
-Avoid using it in CI or anywhere the output is logged or shared.
+### Diff Backends
 
-`--diff-backend=go` enables the experimental Go backend for `run` and `all`:
+| Backend                            | Requirements                                                                                          |
+|------------------------------------|-------------------------------------------------------------------------------------------------------|
+| `--diff-backend=kubectl` (default) | Uses the installed `kubectl` executable and its default or configured diff tool.                      |
+| `--diff-backend=go` (experimental) | No `kubectl` executable or system `diff` required unless you explicitly choose an external diff tool. |
+
+Both backends need access to the target Kubernetes cluster. Local chart rendering still uses Helm.
+
+`--diff-backend=go` works with local charts, installed releases, and namespace-wide checks:
 
 ```sh
-helm drift run my-release -n my-namespace --from-release --diff-backend=go
+# Render a local chart
+helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff-backend=go
+
+# Compare the manifest stored in an installed release
+helm drift run prometheus-standalone -n monitoring --from-release --diff-backend=go
+
+# Check releases in a namespace
+helm drift all -n monitoring --diff-backend=go
 ```
 
-The Go backend previews changes through the Kubernetes API and renders unified diffs without invoking
-`kubectl` or the system `diff`. Diff formatting may differ. `--custom-diff` and
-`KUBECTL_EXTERNAL_DIFF` still explicitly invoke the chosen tool. Chart rendering still uses Helm.
-The default remains `--diff-backend=kubectl`; errors do not trigger an automatic fallback.
+The Go backend reuses upstream Kubernetes apply logic and sends dry-run requests to the API server.
+It compares the live object with the would-be applied object without persisting changes, then renders
+a unified diff in memory. Diff formatting may differ from `kubectl diff`; live-cluster parity is
+not yet established. Errors do not trigger an automatic fallback.
+
+`--custom-diff` and `KUBECTL_EXTERNAL_DIFF` explicitly invoke the chosen tool with either backend.
+
+Use `--show-secrets` with `helm drift run` or `helm drift all` to include unmasked Kubernetes Secret values in diffs.
+Secret values are masked by default. With the kubectl backend, showing them requires a client that supports `diff --show-secrets`.
+Avoid using it in CI or anywhere the output is logged or shared.
 
 ### `run`
 
 ```shell
 It lists all configuration drifts that are part of the specified chart or release, if one exists.
+Use --diff-backend=go to compare either manifest source without kubectl or system diff.
+The Go backend is experimental; kubectl remains the default.
 
 Usage:
   drift run [RELEASE] [CHART] [flags]
@@ -173,6 +194,8 @@ Usage:
 Examples:
 helm drift run prometheus-standalone path/to/chart/prometheus-standalone -f ~/path/to/override-config.yaml
 helm drift run prometheus-standalone --from-release
+helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff-backend=go
+helm drift run prometheus-standalone -n monitoring --from-release --diff-backend=go
 
 Flags:
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
@@ -191,10 +214,10 @@ Flags:
       --skip strings                        kubernetes resource names to skip the drift identification (ex: --skip Deployments)
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped
-      --temp-path string                    path on disk where the helm templates would be rendered on to (the same would be used be used by 'kubectl diff') (default "/Users/nikhil.bhat/.helm-drift/templates")
+      --temp-path string                    directory for rendered manifests used by either diff backend (default "/Users/nikhil.bhat/.helm-drift/templates")
 
 Global Flags:
-      --concurrency int          the value to be set for flag --concurrency of 'kubectl diff' (default 1)
+      --concurrency int          number of objects to process in parallel per diff operation (default 1)
   -l, --log-level string         log level for the plugin helm drift (defaults to info) (default "info")
       --no-color                 enabling this would render output with no color
       --revision int             revision of your release from which the drifts to be detected
@@ -212,7 +235,9 @@ Global Flags:
 
 ```shell
 It lists all configuration drifts that are part of various releases present in the cluster.
-Do note that this is expensive operation since multiple kubectl command would be executed in parallel.
+Checking many releases can issue Kubernetes API requests in parallel.
+Use --diff-backend=go to compare releases without kubectl or system diff.
+The Go backend is experimental; kubectl remains the default.
 
 Usage:
   drift all [flags]
@@ -220,6 +245,7 @@ Usage:
 Examples:
 helm drift all --kube-context k3d-sample
 helm drift all --kube-context k3d-sample -n sample
+helm drift all -n monitoring --diff-backend=go
 
 Flags:
       --consider-hooks                      when this is enabled, the flag 'ignore-hooks' holds no value
@@ -239,10 +265,10 @@ Flags:
       --skip-cleaning                       enable the flag to skip cleaning the manifests rendered on to disk
       --skip-release stringArray            list of helm releases to be skipped for identifying helm drifts, ex: ReleaseName=Namespace | ReleaseName=Namespace
       --skip-validation                     enable the flag if prerequisite validation needs to be skipped
-      --temp-path string                    path on disk where the helm templates would be rendered on to (the same would be used be used by 'kubectl diff') (default "/Users/nikhil.bhat/.helm-drift/templates")
+      --temp-path string                    directory for rendered manifests used by either diff backend (default "/Users/nikhil.bhat/.helm-drift/templates")
 
 Global Flags:
-      --concurrency int          the value to be set for flag --concurrency of 'kubectl diff' (default 1)
+      --concurrency int          number of objects to process in parallel per diff operation (default 1)
   -l, --log-level string         log level for the plugin helm drift (defaults to info) (default "info")
       --no-color                 enabling this would render output with no color
       --revision int             revision of your release from which the drifts to be detected

@@ -13,7 +13,7 @@ drift [command] [flags]
 ### Options
 
 ```
-      --concurrency int          the value to be set for flag --concurrency of 'kubectl diff' (default 1)
+      --concurrency int          number of objects to process in parallel per diff operation (default 1)
   -h, --help                     help for drift
   -l, --log-level string         log level for the plugin helm drift (defaults to info) (default "info")
       --no-color                 enabling this would render output with no color

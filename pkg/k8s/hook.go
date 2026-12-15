@@ -7,7 +7,7 @@ import (
 	"sigs.k8s.io/yaml"
 )
 
-// IsHelmHook gets the namespace form the kubernetes resource.
+// IsHelmHook gets the namespace from the Kubernetes resource.
 func (resource *Resource) IsHelmHook(dataMap string, hookKinds []string) (bool, error) {
 	if err := yaml.Unmarshal([]byte(dataMap), resource); err != nil {
 		return false, err

@@ -44,7 +44,7 @@ func (drift *Drift) renderToDisk(manifests []string, chartName, releaseName, rel
 	templates := make([]*deviation.Deviation, 0)
 
 	for _, manifest := range manifests {
-		drift.log.Debugf("rendering manifest to disc, hold on for a moment....")
+		drift.log.Debugf("rendering manifest to disk, hold on for a moment...")
 
 		template, err := NewHelmTemplate(manifest).Get(drift.log)
 		if err != nil {

@@ -111,7 +111,7 @@ func (drift *Drift) GetDrift() {
 		drift.log.Fatalf("cleaning old rendered files failed with: %v", err)
 	}
 
-	drift.log.Debugf("got all required values to identify drifts from chart/release '%s' proceeding furter to fetch the same", drift.release)
+	drift.log.Debugf("got all required values to identify drifts from chart/release '%s' proceeding further to fetch the same", drift.release)
 
 	if err := drift.setExternalDiff(); err != nil {
 		drift.log.Fatalf("%v", err)
