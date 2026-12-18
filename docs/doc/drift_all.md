@@ -8,6 +8,7 @@ It lists all configuration drifts that are part of various releases present in t
 Checking many releases can issue Kubernetes API requests in parallel.
 Use --diff-backend=go to compare releases without kubectl or system diff.
 The Go backend is experimental; kubectl remains the default.
+Both backends report undeclared keys in Secrets and ConfigMaps, even if an apply would preserve them.
 
 ```
 drift all [flags]
@@ -23,6 +24,12 @@ helm drift all -n monitoring --diff-backend=go
 
 Use `-o table --drift-only` to show only rows with drift. The summary still counts all checked entries.
 Table output exits `0` when the check completes, even if its status is `FAILED`. Operational errors still exit nonzero.
+
+### Extra Keys
+
+No flag is needed to detect live-only keys in Helm-declared Secrets and ConfigMaps.
+Use detailed output to see which keys were added. Secret values stay masked unless
+`--show-secrets` is set. See [extra-key detection and per-key exceptions](../../README.md#extra-keys-in-secrets-and-configmaps).
 
 ### Options
 

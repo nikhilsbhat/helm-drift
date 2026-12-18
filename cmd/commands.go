@@ -51,7 +51,8 @@ func getRunCommand() *cobra.Command {
 		Short: "Identifies drifts from a selected chart or release.",
 		Long: `It lists all configuration drifts that are part of the specified chart or release, if one exists.
 Use --diff-backend=go to compare either manifest source without kubectl or system diff.
-The Go backend is experimental; kubectl remains the default.`,
+The Go backend is experimental; kubectl remains the default.
+Both backends report undeclared keys in Secrets and ConfigMaps, even if an apply would preserve them.`,
 		Example: `helm drift run prometheus-standalone path/to/chart/prometheus-standalone -f ~/path/to/override-config.yaml
 helm drift run prometheus-standalone --from-release
 helm drift run prometheus-standalone ./chart -n monitoring -f values.yaml --diff-backend=go
@@ -100,7 +101,8 @@ func getAllCommand() *cobra.Command {
 		Long: `It lists all configuration drifts that are part of various releases present in the cluster.
 Checking many releases can issue Kubernetes API requests in parallel.
 Use --diff-backend=go to compare releases without kubectl or system diff.
-The Go backend is experimental; kubectl remains the default.`,
+The Go backend is experimental; kubectl remains the default.
+Both backends report undeclared keys in Secrets and ConfigMaps, even if an apply would preserve them.`,
 		Example: `helm drift all --kube-context k3d-sample
 helm drift all --kube-context k3d-sample -n sample
 helm drift all -n monitoring --diff-backend=go`,

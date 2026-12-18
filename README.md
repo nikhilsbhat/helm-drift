@@ -9,6 +9,8 @@
 
 The Helm plugin that comes in handy while identifying configuration drifts (mostly due to in-place edits) from the deployed Helm charts.
 
+See the [roadmap](ROADMAP.md) for planned enhancements and reliability work.
+
 ## Introduction
 
 Deploying resources on Kubernetes through the Helm package manager offers simplicity, but maintaining them can be challenging.
@@ -187,9 +189,42 @@ not yet established. Errors do not trigger an automatic fallback.
 
 `--custom-diff` and `KUBECTL_EXTERNAL_DIFF` explicitly invoke the chosen tool with either backend.
 
-Use `--show-secrets` with `helm drift run` or `helm drift all` to include unmasked Kubernetes Secret values in diffs.
-Secret values are masked by default. With the kubectl backend, showing them requires a client that supports `diff --show-secrets`.
-Avoid using it in CI or anywhere the output is logged or shared.
+### Extra Keys in Secrets and ConfigMaps
+
+Both backends report undeclared keys in Helm-declared Secrets and ConfigMaps, even when
+a dry-run apply would preserve those keys. No additional flag is required. The check applies
+to Secrets of any type and compares live `.data` with the keys declared in `.data` or
+`.stringData`. It checks ConfigMap `.data` and `.binaryData` separately. It does not
+discover objects absent from the chart or release manifest.
+
+For example, if Helm declares only `password` and someone adds `username` to the live Secret,
+the table shows `YES`. Omit `-o table` to see the extra key and its masked value in the detailed output.
+
+```sh
+helm drift run drift-fixture -n drift-fixture --from-release \
+  --kind Secret --name drift-fixture-fixture -o table
+```
+
+This uses the default kubectl backend. The same check runs with `--diff-backend=go`. The
+kubectl backend performs an additional API read for each checked Secret or ConfigMap.
+Previously undetected keys can now trigger the [existing drift exit behavior](#table-output-and-exit-codes).
+
+For keys intentionally added by a controller, put an exact key exception in the Helm
+manifest (not on the live object):
+
+```yaml
+metadata:
+  annotations:
+    helm-drift.io/ignore-extra-keys: '[".data[\"controller-key\"]"]'
+```
+
+List exact paths in a JSON array. For example, use `.data["controller-key"]` or
+`.binaryData["controller-key"]`. The exception only suppresses the extra-key finding;
+it doesn't hide changes in the ordinary apply diff. It doesn't skip the whole object.
+
+Secret values are masked by default. Use `--show-secrets` to display stored Secret values in
+detailed output. It changes visibility, not drift detection. With the kubectl backend, this
+requires a client that supports `diff --show-secrets`. Avoid it in CI or shared logs.
 
 ### `run`
 
@@ -197,6 +232,7 @@ Avoid using it in CI or anywhere the output is logged or shared.
 It lists all configuration drifts that are part of the specified chart or release, if one exists.
 Use --diff-backend=go to compare either manifest source without kubectl or system diff.
 The Go backend is experimental; kubectl remains the default.
+Both backends report undeclared keys in Secrets and ConfigMaps, even if an apply would preserve them.
 
 Usage:
   drift run [RELEASE] [CHART] [flags]
@@ -249,6 +285,7 @@ It lists all configuration drifts that are part of various releases present in t
 Checking many releases can issue Kubernetes API requests in parallel.
 Use --diff-backend=go to compare releases without kubectl or system diff.
 The Go backend is experimental; kubectl remains the default.
+Both backends report undeclared keys in Secrets and ConfigMaps, even if an apply would preserve them.
 
 Usage:
   drift all [flags]

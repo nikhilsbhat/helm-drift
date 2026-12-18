@@ -7,6 +7,7 @@ Identifies drifts from a selected chart or release.
 It lists all configuration drifts that are part of the specified chart or release, if one exists.
 Use --diff-backend=go to compare either manifest source without kubectl or system diff.
 The Go backend is experimental; kubectl remains the default.
+Both backends report undeclared keys in Secrets and ConfigMaps, even if an apply would preserve them.
 
 ```
 drift run [RELEASE] [CHART] [flags]
@@ -23,6 +24,12 @@ helm drift run prometheus-standalone -n monitoring --from-release --diff-backend
 
 Use `-o table --drift-only` to show only rows with drift. The summary still counts all checked entries.
 Table output exits `0` when the check completes, even if its status is `FAILED`. Operational errors still exit nonzero.
+
+### Extra Keys
+
+No flag is needed to detect live-only keys in Helm-declared Secrets and ConfigMaps.
+Use detailed output to see which keys were added. Secret values stay masked unless
+`--show-secrets` is set. See [extra-key detection and per-key exceptions](../../README.md#extra-keys-in-secrets-and-configmaps).
 
 ### Options
 

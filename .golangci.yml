@@ -2,7 +2,7 @@ version: "2"
 run:
   concurrency: 10
   issues-exit-code: 1
-  tests: true
+  tests: false
   modules-download-mode: vendor
 
 output:

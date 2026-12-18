@@ -35,9 +35,10 @@ const (
 )
 
 type objectDiff struct {
-	name   string
-	live   string
-	merged string
+	name      string
+	live      string
+	merged    string
+	extraKeys []string
 }
 
 func (drift *Drift) runGoDiff(path, namespace string) (string, bool, error) {
@@ -52,19 +53,24 @@ func (drift *Drift) runGoDiff(path, namespace string) (string, bool, error) {
 		return "", false, err
 	}
 
+	render := renderGoDiff
 	if os.Getenv("KUBECTL_EXTERNAL_DIFF") != "" {
-		return runCustomGoDiff(pairs)
+		render = runCustomGoDiff
 	}
 
-	return renderGoDiff(pairs)
+	output, changed, err := render(pairs)
+	if err != nil {
+		return "", false, err
+	}
+
+	for _, pair := range pairs {
+		output, changed = appendExtraKeyFindings(output, changed, pair.extraKeys)
+	}
+
+	return output, changed, nil
 }
 
 func (drift *Drift) collectGoDiffs(path, namespace string, factory cmdutil.Factory) ([]objectDiff, error) {
-	var openAPIRoot openapi3.Root
-	if client, err := factory.OpenAPIV3Client(); err == nil {
-		openAPIRoot = openapi3.NewRoot(client)
-	}
-
 	result := factory.NewBuilder().
 		Unstructured().
 		VisitorConcurrency(max(1, drift.Concurrency)).
@@ -73,15 +79,30 @@ func (drift *Drift) collectGoDiffs(path, namespace string, factory cmdutil.Facto
 		Flatten().
 		Do()
 
+	return collectObjectDiffs(result, factory, drift.ShowSecrets)
+}
+
+func collectObjectDiffs(result resource.Visitor, factory cmdutil.Factory, showSecrets bool) ([]objectDiff, error) {
+	var openAPIRoot openapi3.Root
+	if client, err := factory.OpenAPIV3Client(); err == nil {
+		openAPIRoot = openapi3.NewRoot(client)
+	}
+
 	var (
 		pairsMu sync.Mutex
 		pairs   []objectDiff
 	)
 
-	err := result.Visit(func(info *resource.Info, visitErr error) error {
+	err := result.Visit(func(info *resource.Info, visitErr error) (objectErr error) {
 		if visitErr != nil {
 			return visitErr
 		}
+
+		defer func() {
+			if objectErr != nil {
+				objectErr = &ResourceError{Kind: info.Mapping.GroupVersionKind.Kind, Name: info.Name, Namespace: info.Namespace, Err: objectErr}
+			}
+		}()
 
 		obj := kubediff.InfoObject{
 			LocalObj:      info.Object.DeepCopyObject(),
@@ -98,7 +119,12 @@ func (drift *Drift) collectGoDiffs(path, namespace string, factory cmdutil.Facto
 			return err
 		}
 
-		pair, err := prepareObjectDiff(obj.Name(), obj.Live(), merged, drift.ShowSecrets)
+		pair, err := prepareObjectDiff(obj.Name(), obj.Live(), merged, showSecrets)
+		if err != nil {
+			return err
+		}
+
+		pair.extraKeys, err = findExtraDataKeys(obj.LocalObj, obj.Live(), showSecrets)
 		if err != nil {
 			return err
 		}

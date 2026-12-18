@@ -142,7 +142,19 @@ func (drift *Drift) diffManifest(dvn *deviation.Deviation, namespace string) (*d
 	cmd := command.NewCommand("kubectl", drift.log)
 	cmd.SetKubeDiffCmd(drift.kubeConfig, drift.kubeContext, namespace, drift.kubeDiffArgs(dvn.ManifestPath)...)
 
-	return cmd.RunKubeDiffCmd(dvn)
+	result, err := cmd.RunKubeDiffCmd(dvn)
+	if err != nil {
+		return nil, err
+	}
+
+	findings, err := drift.readExtraKeys(dvn, namespace)
+	if err != nil {
+		return nil, err
+	}
+
+	result.Deviations, result.HasDrift = appendExtraKeyFindings(result.Deviations, result.HasDrift, findings)
+
+	return result, nil
 }
 
 func (drift *Drift) kubeDiffArgs(manifestPath string) []string {
