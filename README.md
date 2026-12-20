@@ -22,6 +22,19 @@ It uses [`kubectl diff`](https://kubernetes.io/docs/reference/generated/kubectl/
 
 For further insights into the motivation behind creating this plugin, check out the accompanying blog post [blog](https://medium.com/@nikhilsbhat93/helm-plugin-to-identify-the-configuration-that-has-drifted-away-from-the-deployed-helm-release-72f05d26d8cf).
 
+### Continuous Drift Monitoring
+
+Looking for continuous drift detection instead of on-demand checks?
+[Helm Drift Controller](https://github.com/nikhilsbhat/helm-drift-controller) is a companion project
+built on Helm Drift that runs in your Kubernetes cluster and periodically checks installed Helm releases.
+
+It includes a built-in dashboard for monitoring release status and inspecting changed or missing resources
+with masked diffs, without requiring Prometheus or Grafana. Workload comparisons are read-only by default,
+with an optional dry-run mode that reuses this plugin's Go comparison engine.
+
+Use Helm Drift for on-demand checks from the command line and Helm Drift Controller for continuous monitoring.
+See the [controller's getting started guide](https://github.com/nikhilsbhat/helm-drift-controller#getting-started).
+
 ### Example
 ```shell
 # rendering summary to table would render drifts in below format.
